@@ -12,9 +12,11 @@ const GEO = {
   f3: { rect: [170, 345, 800, 560] },
   f4: { circle: [560, 715, 440] },
   f5: { rect: [80, 348, 920, 650] },
-  s6: { rect: [90, 380, 900, 1190] }
+  s6: { rect: [90, 380, 900, 1190] },
+  d4: { circle: [560, 715, 440] },
+  d6: { rect: [90, 380, 900, 1190] }
 };
-const BADGE = { f1: [300, 178], f2: [262, 160], f3: [282, 165], f4: [300, 108], f5: [312, 150], s6: [330, 190] };
+const BADGE = { f1: [300, 178], f2: [262, 160], f3: [282, 165], f4: [300, 108], f5: [312, 150], s6: [330, 190], d4: [300, 108], d6: [330, 190] };
 const SIZES = { '45': [1080, 1350], '916': [1080, 1920] };
 
 /* ---------- Definisi template ---------- */
@@ -27,6 +29,16 @@ const TEMPLATES = {
       { id: 'nama', label: 'Nama lengkap & gelar', ph: 'Contoh: Dr. Nama, S.Gz, M.Gizi', req: true },
       { id: 'jabatan', label: 'Jabatan', ph: 'Contoh: Ketua DPC PERSAGI Kota Makassar', req: true },
       { id: 'periode', label: 'Periode', ph: 'Contoh: 2026 – 2031' }
+    ]
+  },
+  dukacita: {
+    label: 'Ucapan Duka Cita', desc: 'Foto, nama, keterangan wafat (bingkai tenang)', frames: ['d4'], photos: 1,
+    fields: [
+      { id: 'sapaan', label: 'Kalimat pembuka', def: 'Turut Berduka Cita' },
+      { id: 'sub', label: 'Kalimat kedua', def: 'atas berpulangnya' },
+      { id: 'nama', label: 'Nama lengkap & gelar', ph: 'Contoh: Dr. Nama, S.Gz, M.Gizi', req: true },
+      { id: 'jabatan', label: 'Keterangan / jabatan', ph: 'Contoh: Anggota DPD PERSAGI Sulsel' },
+      { id: 'periode', label: 'Doa / waktu wafat', def: "Inna lillahi wa inna ilaihi raji'un" }
     ]
   },
   haribesar: {
@@ -57,6 +69,7 @@ const TEMPLATES = {
 };
 const DEFAULT_CAPTIONS = {
   pelantikan: { caption: 'Selamat dan sukses atas pelantikan {nama} sebagai {jabatan} periode {periode}. Semoga amanah ini dijalankan dengan penuh dedikasi untuk kemajuan profesi gizi dan kesehatan masyarakat di Sulawesi Selatan.', hashtag: '#PERSAGI #PersagiSulsel #AhliGizi #SelamatDanSukses #SulawesiSelatan' },
+  dukacita: { caption: "Inna lillahi wa inna ilaihi raji'un. Segenap Pengurus dan Keluarga Besar DPD PERSAGI Sulawesi Selatan turut berduka cita atas berpulangnya {nama} ({jabatan}). Semoga almarhum/almarhumah diampuni segala dosanya, diterima amal ibadahnya, dan ditempatkan di tempat terbaik di sisi-Nya. Semoga keluarga yang ditinggalkan diberi ketabahan dan kekuatan.", hashtag: '#PERSAGI #PersagiSulsel #TurutBerdukaCita #InnalillahiWainnaIlaihiRajiun' },
   haribesar: { caption: 'Segenap Pengurus dan Keluarga Besar DPD PERSAGI Sulawesi Selatan mengucapkan selamat memperingati {judul}. {pesan}', hashtag: '#PERSAGI #PersagiSulsel #AhliGizi #SulawesiSelatan' },
   dokumentasi: { caption: 'Dokumentasi kegiatan {judul}.\n\nTanggal: {tanggal}\nLokasi: {lokasi}\n\nTerima kasih kepada seluruh pihak yang telah berpartisipasi.', hashtag: '#PERSAGI #PersagiSulsel #AhliGizi #KegiatanPersagi' },
   edukasi: { caption: 'Tahukah kamu? {judul}\n\nSimak informasi selengkapnya pada gambar, lalu bagikan kepada keluarga dan sahabat.', hashtag: '#EdukasiGizi #GiziSeimbang #PERSAGI #PersagiSulsel #SehatBergizi' }
@@ -162,7 +175,7 @@ $('#goAdmin').onclick = () => { show('admin', 'Kelola'); loadAdmin(); };
 /* ---------- Bingkai ---------- */
 const FR = {};
 function preloadFrames() {
-  ['f1', 'f2', 'f3', 'f4', 'f5', 's6'].forEach(k => { const im = new Image(); im.onload = () => { FR[k] = im; if (E) draw(); }; im.src = 'frames/' + k + '.jpg'; });
+  ['f1', 'f2', 'f3', 'f4', 'f5', 's6', 'd4', 'd6'].forEach(k => { const im = new Image(); im.onload = () => { FR[k] = im; if (E) draw(); }; im.src = 'frames/' + k + '.jpg'; });
 }
 
 /* ---------- Editor ---------- */
@@ -349,40 +362,43 @@ function chordW(cy, R, y, pad) { const d = Math.abs(y - cy); return d >= R ? 0 :
 
 function render(c, st, preview) {
   const [W, H] = SIZES[st.fmt];
-  const fk = st.fmt === '916' ? 's6' : st.frame;
+  const duka = st.key === 'dukacita';
+  const fk = st.fmt === '916' ? (duka ? 'd6' : 's6') : st.frame;
   c.clearRect(0, 0, W, H);
   if (FR[fk]) c.drawImage(FR[fk], 0, 0, W, H); else { c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); }
   if (st.badge !== false) drawBadge(c, fk);
+  if (duka) { c.save(); c.fillStyle = '#111111'; c.beginPath(); c.moveTo(W - 250, 0); c.lineTo(W - 130, 0); c.lineTo(W, 130); c.lineTo(W, 250); c.closePath(); c.fill(); c.restore(); }
   const slots = []; const v = st.vals; const t = st.key;
   const g = GEO[fk];
-  if (t === 'pelantikan') {
+  if (t === 'pelantikan' || t === 'dukacita') {
+    const AC = duka ? '#4A5680' : GOLD_D, RING = duka ? '#8E9AB8' : GOLD;
     const sl = st.slots[0];
     if (st.fmt === '45') {
       const [ccx, ccy, R] = g.circle;
-      spaced(c, v.sapaan || '', ccx, ccy - 352, 7, 'center', GOLD_D, SANS(30, 700));
+      spaced(c, v.sapaan || '', ccx, ccy - 352, 7, 'center', AC, SANS(30, 700));
       c.font = SERIF(44); c.fillStyle = NAVY; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(v.sub || '', ccx, ccy - 306);
       const pr = 222, py = ccy - 40;
       drawPhoto(c, sl, ccx - pr, py - pr, pr * 2, pr * 2, { circle: true }); slots.push({ i: 0, x: ccx - pr, y: py - pr, w: pr * 2, h: pr * 2 });
-      c.lineWidth = 10; c.strokeStyle = GOLD; c.beginPath(); c.arc(ccx, py, pr + 6, 0, 7); c.stroke();
+      c.lineWidth = 10; c.strokeStyle = RING; c.beginPath(); c.arc(ccx, py, pr + 6, 0, 7); c.stroke();
       c.lineWidth = 3; c.strokeStyle = NAVY; c.beginPath(); c.arc(ccx, py, pr + 14, 0, 7); c.stroke();
       let y = py + pr + 34;
       let f = fit(c, v.nama || '', { font: SERIF, w: Math.min(chordW(ccy, R, y + 45, 50), 740), h: 120, max: 58, min: 30, lines: 2, lh: 1.15 });
       put(c, f, ccx, y, 'center', NAVY); y += f.h + 6;
       f = fit(c, v.jabatan || '', { font: s => SANS(s, 700), w: Math.min(chordW(ccy, R, y + 40, 60), 700), h: 84, max: 36, min: 20, lines: 2, lh: 1.2 });
-      put(c, f, ccx, y, 'center', GOLD_D); y += f.h + 6;
-      if (v.periode) { f = fit(c, 'Periode ' + v.periode, { font: s => SANS(s, 500), w: Math.min(chordW(ccy, R, y + 34, 70), 560), h: 44, max: 30, min: 20, lines: 1 }); put(c, f, ccx, y, 'center', MUT); }
+      put(c, f, ccx, y, 'center', AC); y += f.h + 6;
+      if (v.periode) { f = fit(c, (duka ? '' : 'Periode ') + v.periode, { font: s => SANS(s, 500), w: Math.min(chordW(ccy, R, y + 34, 70), 560), h: 44, max: 30, min: 20, lines: 1 }); put(c, f, ccx, y, 'center', MUT); }
     } else {
       const [rx, ry, rw, rh] = g.rect, mx = rx + rw / 2;
-      spaced(c, v.sapaan || '', mx, ry + 50, 9, 'center', GOLD_D, SANS(34, 700));
+      spaced(c, v.sapaan || '', mx, ry + 50, 9, 'center', AC, SANS(34, 700));
       c.font = SERIF(58); c.fillStyle = NAVY; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(v.sub || '', mx, ry + 118);
       const pr = 345, py = ry + 205 + pr;
       drawPhoto(c, sl, mx - pr, py - pr, pr * 2, pr * 2, { circle: true }); slots.push({ i: 0, x: mx - pr, y: py - pr, w: pr * 2, h: pr * 2 });
-      c.lineWidth = 11; c.strokeStyle = GOLD; c.beginPath(); c.arc(mx, py, pr + 6, 0, 7); c.stroke();
+      c.lineWidth = 11; c.strokeStyle = RING; c.beginPath(); c.arc(mx, py, pr + 6, 0, 7); c.stroke();
       c.lineWidth = 4; c.strokeStyle = NAVY; c.beginPath(); c.arc(mx, py, pr + 16, 0, 7); c.stroke();
       let y = py + pr + 50;
       let f = fit(c, v.nama || '', { font: SERIF, w: rw, h: 150, max: 66, min: 34, lines: 2, lh: 1.15 }); put(c, f, mx, y, 'center', NAVY); y += f.h + 10;
-      f = fit(c, v.jabatan || '', { font: s => SANS(s, 700), w: rw, h: 100, max: 40, min: 24, lines: 2, lh: 1.2 }); put(c, f, mx, y, 'center', GOLD_D); y += f.h + 8;
-      if (v.periode) { f = fit(c, 'Periode ' + v.periode, { font: s => SANS(s, 500), w: rw, h: 50, max: 32, min: 22, lines: 1 }); put(c, f, mx, y, 'center', MUT); }
+      f = fit(c, v.jabatan || '', { font: s => SANS(s, 700), w: rw, h: 100, max: 40, min: 24, lines: 2, lh: 1.2 }); put(c, f, mx, y, 'center', AC); y += f.h + 8;
+      if (v.periode) { f = fit(c, (duka ? '' : 'Periode ') + v.periode, { font: s => SANS(s, 500), w: rw, h: 50, max: 32, min: 22, lines: 1 }); put(c, f, mx, y, 'center', MUT); }
     }
   } else if (t === 'haribesar') {
     const [rx, ry, rw, rh] = g.rect, mx = rx + rw / 2, big = st.fmt === '916';
@@ -432,9 +448,10 @@ function drawBadge(c, fk) {
   const w = Math.max(w1, w2) + 48, h = 86;
   c.save(); c.shadowColor = 'rgba(10,31,107,.35)'; c.shadowBlur = 12; c.shadowOffsetY = 3;
   rr(c, bx, by - h / 2, w, h, 16); c.fillStyle = NAVY; c.fill(); c.restore();
-  c.lineWidth = 2.5; c.strokeStyle = GOLD; rr(c, bx + 1, by - h / 2 + 1, w - 2, h - 2, 15); c.stroke();
+  const AC2 = fk[0] === 'd' ? '#C9D1E6' : GOLD;
+  c.lineWidth = 2.5; c.strokeStyle = AC2; rr(c, bx + 1, by - h / 2 + 1, w - 2, h - 2, 15); c.stroke();
   const line = (t, font, sp, y, col) => { c.font = font; c.fillStyle = col; c.textBaseline = 'middle'; c.textAlign = 'left'; const tw = m(t, font, sp); let x = bx + (w - tw) / 2; [...t].forEach(ch => { c.fillText(ch, x, y); x += c.measureText(ch).width + sp; }); };
-  line(l1, f1, 4, by - 16, '#FFFFFF'); line(l2, f2, 3.5, by + 20, GOLD);
+  line(l1, f1, 4, by - 16, '#FFFFFF'); line(l2, f2, 3.5, by + 20, AC2);
 }
 function fitOne(c, text, w) { if (c.measureText(text).width <= w) return text; let t = text; while (t.length > 3 && c.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
 
