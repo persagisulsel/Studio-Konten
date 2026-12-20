@@ -1,4 +1,4 @@
-const CACHE = 'persagi-medsos-v1';
+const CACHE = 'persagi-medsos-v2';
 const ASSETS = ['./','index.html','style.css','app.js','config.js','manifest.webmanifest',
   'icons/icon-192.png','icons/icon-512.png',
   'frames/f1.jpg','frames/f2.jpg','frames/f3.jpg','frames/f4.jpg','frames/f5.jpg','frames/s6.jpg'];

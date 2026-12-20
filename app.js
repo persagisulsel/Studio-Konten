@@ -7,13 +7,14 @@ const NAVY = '#0A1F6B', GOLD_D = '#8A6A00', GOLD = '#F0C018', INK = '#1F2D63', M
 
 /* ---------- Data bingkai (koordinat pada kanvas 1080 px) ---------- */
 const GEO = {
-  f1: { rect: [90, 335, 900, 520] },
+  f1: { rect: [90, 360, 900, 520] },
   f2: { rect: [200, 340, 760, 590] },
   f3: { rect: [170, 345, 800, 560] },
   f4: { circle: [560, 715, 440] },
   f5: { rect: [80, 348, 920, 650] },
-  s6: { rect: [90, 390, 900, 1130] }
+  s6: { rect: [90, 380, 900, 1190] }
 };
+const BADGE = { f1: [300, 178], f2: [262, 160], f3: [282, 165], f4: [300, 108], f5: [312, 150], s6: [330, 190] };
 const SIZES = { '45': [1080, 1350], '916': [1080, 1920] };
 
 /* ---------- Definisi template ---------- */
@@ -29,7 +30,7 @@ const TEMPLATES = {
     ]
   },
   haribesar: {
-    label: 'Hari Besar', desc: 'Ucapan selamat hari raya / hari besar', frames: ['f3', 'f2', 'f1'], photos: 0,
+    label: 'Hari Besar', desc: 'Ucapan selamat hari raya / hari besar', frames: ['f3', 'f2', 'f1', 'f5'], photos: 0,
     fields: [
       { id: 'sapaan', label: 'Kalimat pembuka', def: 'Selamat Memperingati' },
       { id: 'judul', label: 'Nama hari besar', ph: 'Contoh: Hari Gizi Nasional', req: true },
@@ -45,7 +46,7 @@ const TEMPLATES = {
     ]
   },
   edukasi: {
-    label: 'Edukasi Gizi', desc: 'Judul, isi singkat, sumber', frames: ['f1', 'f2', 'f3'], photos: 0,
+    label: 'Edukasi Gizi', desc: 'Judul, isi singkat, sumber', frames: ['f5', 'f1', 'f2', 'f3'], photos: 0,
     fields: [
       { id: 'sapaan', label: 'Label atas', def: 'Tahukah kamu?' },
       { id: 'judul', label: 'Judul / pertanyaan', ph: 'Contoh: Kenapa sarapan penting?', req: true },
@@ -170,9 +171,9 @@ const cv = $('#cv'), cx = cv.getContext('2d');
 function newSlot() { return { img: null, nama: '', zoom: 1, ox: 0, oy: 0 }; }
 function openEditor(key, preset) {
   const t = TEMPLATES[key];
-  E = { key, fmt: '45', frame: t.frames[0], vals: {}, slots: Array.from({ length: Math.max(t.photos, 0) }, newSlot), active: 0, nSlots: t.flexPhotos ? 3 : t.photos, capEdited: false };
+  E = { key, fmt: '45', frame: t.frames[0], vals: {}, slots: Array.from({ length: Math.max(t.photos, 0) }, newSlot), active: 0, nSlots: t.flexPhotos ? 3 : t.photos, capEdited: false, badge: true };
   t.fields.forEach(f => E.vals[f.id] = f.def || '');
-  if (preset) { Object.assign(E.vals, preset.vals || {}); if (preset.fmt) E.fmt = preset.fmt; if (preset.frame && t.frames.includes(preset.frame)) E.frame = preset.frame; if (preset.nSlots) E.nSlots = preset.nSlots; }
+  if (preset) { Object.assign(E.vals, preset.vals || {}); if (preset.fmt) E.fmt = preset.fmt; if (preset.frame && t.frames.includes(preset.frame)) E.frame = preset.frame; if (preset.nSlots) E.nSlots = preset.nSlots; if (preset.badge === false) E.badge = false; }
   show('editor', t.label);
   buildEditorForm(); syncCaption(true); draw(); setMsg('#edMsg', preset ? 'Data kegiatan dimuat. Pilih ulang foto.' : '');
 }
@@ -187,6 +188,7 @@ function buildEditorForm() {
   }).join('');
   $$('#fields [data-f]').forEach(i => i.oninput = () => { E.vals[i.dataset.f] = i.value; syncCaption(); draw(); });
   buildFrameList(); buildSlots();
+  $('#chkBadge').checked = E.badge !== false;
 }
 function buildFrameList() {
   const t = TEMPLATES[E.key];
@@ -220,6 +222,7 @@ function buildSlots() {
   $('#adjust').hidden = !(s && s.img);
   if (s && s.img) { $('#adZoom').value = s.zoom; $('#adX').value = s.ox; $('#adY').value = s.oy; }
 }
+$('#chkBadge').onchange = e => { E.badge = e.target.checked; draw(); };
 $('#photoCount').onchange = e => { E.nSlots = +e.target.value; buildSlots(); draw(); };
 ['adZoom', 'adX', 'adY'].forEach(id => $('#' + id).oninput = () => {
   const s = E.slots[E.active]; if (!s) return;
@@ -349,29 +352,30 @@ function render(c, st, preview) {
   const fk = st.fmt === '916' ? 's6' : st.frame;
   c.clearRect(0, 0, W, H);
   if (FR[fk]) c.drawImage(FR[fk], 0, 0, W, H); else { c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); }
+  if (st.badge !== false) drawBadge(c, fk);
   const slots = []; const v = st.vals; const t = st.key;
   const g = GEO[fk];
   if (t === 'pelantikan') {
     const sl = st.slots[0];
     if (st.fmt === '45') {
       const [ccx, ccy, R] = g.circle;
-      spaced(c, v.sapaan || '', ccx, ccy - 345, 7, 'center', GOLD_D, SANS(30, 700));
-      c.font = SERIF(46); c.fillStyle = NAVY; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(v.sub || '', ccx, ccy - 292);
-      const pr = 200, py = ccy - 50;
+      spaced(c, v.sapaan || '', ccx, ccy - 352, 7, 'center', GOLD_D, SANS(30, 700));
+      c.font = SERIF(44); c.fillStyle = NAVY; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(v.sub || '', ccx, ccy - 306);
+      const pr = 222, py = ccy - 40;
       drawPhoto(c, sl, ccx - pr, py - pr, pr * 2, pr * 2, { circle: true }); slots.push({ i: 0, x: ccx - pr, y: py - pr, w: pr * 2, h: pr * 2 });
-      c.lineWidth = 9; c.strokeStyle = GOLD; c.beginPath(); c.arc(ccx, py, pr + 5, 0, 7); c.stroke();
-      c.lineWidth = 3; c.strokeStyle = NAVY; c.beginPath(); c.arc(ccx, py, pr + 13, 0, 7); c.stroke();
+      c.lineWidth = 10; c.strokeStyle = GOLD; c.beginPath(); c.arc(ccx, py, pr + 6, 0, 7); c.stroke();
+      c.lineWidth = 3; c.strokeStyle = NAVY; c.beginPath(); c.arc(ccx, py, pr + 14, 0, 7); c.stroke();
       let y = py + pr + 34;
-      let f = fit(c, v.nama || '', { font: SERIF, w: Math.min(chordW(ccy, R, y + 60, 50), 760), h: 120, max: 54, min: 30, lines: 2, lh: 1.15 });
-      put(c, f, ccx, y, 'center', NAVY); y += f.h + 8;
-      f = fit(c, v.jabatan || '', { font: s => SANS(s, 700), w: Math.min(chordW(ccy, R, y + 50, 60), 700), h: 90, max: 34, min: 22, lines: 2, lh: 1.2 });
+      let f = fit(c, v.nama || '', { font: SERIF, w: Math.min(chordW(ccy, R, y + 45, 50), 740), h: 120, max: 58, min: 30, lines: 2, lh: 1.15 });
+      put(c, f, ccx, y, 'center', NAVY); y += f.h + 6;
+      f = fit(c, v.jabatan || '', { font: s => SANS(s, 700), w: Math.min(chordW(ccy, R, y + 40, 60), 700), h: 84, max: 36, min: 20, lines: 2, lh: 1.2 });
       put(c, f, ccx, y, 'center', GOLD_D); y += f.h + 6;
-      if (v.periode) { f = fit(c, 'Periode ' + v.periode, { font: s => SANS(s, 500), w: Math.min(chordW(ccy, R, y + 36, 70), 560), h: 44, max: 28, min: 20, lines: 1 }); put(c, f, ccx, y, 'center', MUT); }
+      if (v.periode) { f = fit(c, 'Periode ' + v.periode, { font: s => SANS(s, 500), w: Math.min(chordW(ccy, R, y + 34, 70), 560), h: 44, max: 30, min: 20, lines: 1 }); put(c, f, ccx, y, 'center', MUT); }
     } else {
       const [rx, ry, rw, rh] = g.rect, mx = rx + rw / 2;
       spaced(c, v.sapaan || '', mx, ry + 50, 9, 'center', GOLD_D, SANS(34, 700));
       c.font = SERIF(58); c.fillStyle = NAVY; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(v.sub || '', mx, ry + 118);
-      const pr = 300, py = ry + 200 + pr;
+      const pr = 345, py = ry + 205 + pr;
       drawPhoto(c, sl, mx - pr, py - pr, pr * 2, pr * 2, { circle: true }); slots.push({ i: 0, x: mx - pr, y: py - pr, w: pr * 2, h: pr * 2 });
       c.lineWidth = 11; c.strokeStyle = GOLD; c.beginPath(); c.arc(mx, py, pr + 6, 0, 7); c.stroke();
       c.lineWidth = 4; c.strokeStyle = NAVY; c.beginPath(); c.arc(mx, py, pr + 16, 0, 7); c.stroke();
@@ -384,10 +388,10 @@ function render(c, st, preview) {
     const [rx, ry, rw, rh] = g.rect, mx = rx + rw / 2, big = st.fmt === '916';
         const sap = (v.sapaan || '').trim();
     const sapH = sap ? (big ? 54 : 42) : 0;
-    const tf = fit(c, v.judul || '', { font: SERIF, w: rw, h: rh * 0.42, max: big ? 130 : 108, min: 44, lines: 3, lh: 1.08 });
-    const divH = 6, gap1 = sap ? 16 : 0, gap2 = 26, gap3 = 30;
-    const fixed = sapH + gap1 + tf.h + gap2 + divH + gap3;
     const msg = (v.pesan || '').trim();
+    const tf = fit(c, v.judul || '', { font: SERIF, w: rw, h: rh * (msg ? 0.42 : 0.7), max: big ? 150 : (msg ? 112 : 132), min: 44, lines: 4, lh: 1.08 });
+    const divH = 6, gap1 = sap ? 16 : 0, gap2 = 26, gap3 = msg ? 30 : 0;
+    const fixed = sapH + gap1 + tf.h + gap2 + divH + gap3;
     const mf = msg ? fit(c, msg, { font: s => SANS(s, 500), w: rw, h: rh - fixed, max: big ? 44 : 38, min: 22, lines: 10, lh: 1.45 }) : { h: 0, lines: [], lh: 0 };
     let y = ry + Math.max(0, (rh - (fixed + mf.h)) / 2);
     if (sap) { spaced(c, sap, mx, y + sapH / 2, big ? 9 : 7, 'center', GOLD_D, SANS(big ? 32 : 28, 700)); y += sapH + gap1; }
@@ -401,10 +405,10 @@ function render(c, st, preview) {
     if (sap) { spaced(c, sap, rx, y + 20, 7, 'left', GOLD_D, SANS(big ? 32 : 28, 700)); y += 56; }
     const src = (v.sumber || '').trim();
     const srcH = src ? 44 : 0;
-    const tf = fit(c, v.judul || '', { font: SERIF, w: rw, h: rh * 0.34, max: big ? 92 : 76, min: 38, lines: 4, lh: 1.1 });
+    const tf = fit(c, v.judul || '', { font: SERIF, w: rw, h: rh * 0.34, max: big ? 104 : 76, min: 38, lines: 4, lh: 1.1 });
     put(c, tf, rx, y, 'left', NAVY); y += tf.h + 18;
     c.fillStyle = GOLD; c.fillRect(rx, y, 120, 6); y += 30;
-    const bf = fit(c, v.isi || '', { font: s => SANS(s, 500), w: rw, h: ry + rh - y - srcH, max: big ? 42 : 36, min: 20, lines: 20, lh: 1.5 });
+    const bf = fit(c, v.isi || '', { font: s => SANS(s, 500), w: rw, h: ry + rh - y - srcH, max: big ? 54 : 36, min: 20, lines: 20, lh: 1.5 });
     put(c, bf, rx, y, 'left', INK);
     if (src) { c.font = `italic 500 ${big ? 26 : 22}px Inter, Arial, sans-serif`; c.fillStyle = MUT; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(fitOne(c, 'Sumber: ' + src, rw), rx, Math.min(y + bf.h + 34, ry + rh - 14)); }
   } else if (t === 'dokumentasi') {
@@ -420,6 +424,17 @@ function render(c, st, preview) {
     if (infoF.h) put(c, infoF, mx, bot + 16, 'center', NAVY);
   }
   return slots;
+}
+function drawBadge(c, fk) {
+  const [bx, by] = BADGE[fk]; const l1 = 'DPD PERSAGI', l2 = 'SULAWESI SELATAN';
+  const m = (t, font, sp) => { c.font = font; return [...t].reduce((a, ch) => a + c.measureText(ch).width + sp, -sp); };
+  const f1 = SANS(30, 800), f2 = SANS(21, 700), w1 = m(l1, f1, 4), w2 = m(l2, f2, 3.5);
+  const w = Math.max(w1, w2) + 48, h = 86;
+  c.save(); c.shadowColor = 'rgba(10,31,107,.35)'; c.shadowBlur = 12; c.shadowOffsetY = 3;
+  rr(c, bx, by - h / 2, w, h, 16); c.fillStyle = NAVY; c.fill(); c.restore();
+  c.lineWidth = 2.5; c.strokeStyle = GOLD; rr(c, bx + 1, by - h / 2 + 1, w - 2, h - 2, 15); c.stroke();
+  const line = (t, font, sp, y, col) => { c.font = font; c.fillStyle = col; c.textBaseline = 'middle'; c.textAlign = 'left'; const tw = m(t, font, sp); let x = bx + (w - tw) / 2; [...t].forEach(ch => { c.fillText(ch, x, y); x += c.measureText(ch).width + sp; }); };
+  line(l1, f1, 4, by - 16, '#FFFFFF'); line(l2, f2, 3.5, by + 20, GOLD);
 }
 function fitOne(c, text, w) { if (c.measureText(text).width <= w) return text; let t = text; while (t.length > 3 && c.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
 
@@ -473,7 +488,7 @@ $('#btnSave').onclick = async () => {
     const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(full); });
     const th = document.createElement('canvas'); th.width = 240; th.height = Math.round(240 * c.height / c.width); th.getContext('2d').drawImage(c, 0, 0, th.width, th.height);
     const thumb = th.toDataURL('image/jpeg', 0.6).split(',')[1];
-    const data = { vals: E.vals, fmt: E.fmt, frame: E.frame, nSlots: E.nSlots };
+    const data = { vals: E.vals, fmt: E.fmt, frame: E.frame, nSlots: E.nSlots, badge: E.badge };
     const r = await api('simpan', { jenis: E.key, judul: E.vals.judul || E.vals.nama || '', format: E.fmt, caption: $('#caption').value, namaFile: fname('jpg'), gambar: b64, thumb, data: JSON.stringify(data) });
     setMsg('#edMsg', 'Tersimpan ke Drive dan riwayat. ' + (r.url ? '' : ''), 'ok'); toast('Tersimpan.');
   } catch (e) { setMsg('#edMsg', e.message, 'err'); }
