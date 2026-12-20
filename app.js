@@ -112,6 +112,8 @@ let navStack = [];
 function show(v, title, push = true) {
   VIEWS.forEach(x => $('#view-' + x).hidden = x !== v);
   $('#topbar').hidden = v === 'login';
+  document.body.classList.toggle('is-login', v === 'login'); document.body.classList.remove('side-open');
+  setNav(v, v === 'editor' && typeof E !== 'undefined' && E ? E.key : '');
   $('#topTitle').textContent = title || 'Konten Medsos';
   if (push) navStack.push({ v, title });
   $('#btnBack').hidden = v === 'home' || v === 'login';
@@ -123,8 +125,12 @@ function goBack() {
   if (p.v === 'riwayat') loadRiwayat();
 }
 $('#btnBack').onclick = goBack;
-$('#btnMenu').onclick = e => { e.stopPropagation(); $('#menu').hidden = !$('#menu').hidden; };
-document.addEventListener('click', () => $('#menu').hidden = true);
+function setNav(v, key) {
+  $$('#side .nav-i').forEach(b => { const n = b.dataset.nav; b.classList.toggle('on', n === 'tpl:' + key && v === 'editor' || n === v && v !== 'editor'); });
+}
+$('#btnSide').onclick = () => document.body.classList.toggle('side-open');
+$('#scrim').onclick = () => document.body.classList.remove('side-open');
+$$('#side [data-nav=home]').forEach(b => b.onclick = () => { navStack = []; show('home', 'Konten Medsos'); });
 
 /* ---------- Login ---------- */
 $('#loginForm').addEventListener('submit', async e => {
@@ -139,7 +145,7 @@ $('#loginForm').addEventListener('submit', async e => {
 $('#btnLokal').onclick = () => { S.lokal = true; S.user = { username: 'lokal', nama: 'Mode lokal', role: 'admin' }; enterApp(); };
 function doLogout(silent) {
   S.token = ''; S.user = null; localStorage.removeItem('pm_token'); navStack = [];
-  show('login', '', false); $('#menu').hidden = true;
+  show('login', '', false);
   if (!silent) toast('Anda sudah keluar.');
 }
 $('#menuOut').onclick = () => doLogout();
@@ -150,7 +156,9 @@ $('#menuPass').onclick = async () => {
   try { await api('gantiSandi', { lama, baru }); toast('Kata sandi diubah.'); } catch (e) { toast(e.message); }
 };
 async function enterApp() {
-  $('#menuUser').textContent = S.user.nama + ' · ' + (S.user.role === 'admin' ? 'Super admin' : 'Tim medsos');
+  $('#menuName').textContent = S.user.nama; $('#menuRole').textContent = S.user.role === 'admin' ? 'Super admin' : 'Tim medsos';
+  $('#menuAv').textContent = (S.user.nama || '?').trim().charAt(0).toUpperCase();
+  $('#homeHi').textContent = 'Halo, ' + (S.user.nama || '').split(' ')[0] + '!';
   $('#goAdmin').hidden = S.user.role !== 'admin' || S.lokal;
   navStack = []; show('home', 'Konten Medsos');
   if (!S.lokal) { try { const r = await api('config'); if (r.captions) S.cfg.captions = Object.assign({}, DEFAULT_CAPTIONS, r.captions); } catch (e) { /* pakai bawaan */ } }
@@ -165,12 +173,15 @@ async function boot() {
 }
 
 /* ---------- Home ---------- */
+const TPL_IC = { pelantikan: '\u{1F3C5}', dukacita: '\u{1F54A}\uFE0F', haribesar: '\u{1F389}', dokumentasi: '\u{1F4F8}', edukasi: '\u{1F957}' };
 function buildHome() {
-  $('#tplGrid').innerHTML = Object.entries(TEMPLATES).map(([k, t]) => `<button class="tpl" data-k="${k}"><i></i><b>${esc(t.label)}</b><span>${esc(t.desc)}</span></button>`).join('');
+  $('#tplGrid').innerHTML = Object.entries(TEMPLATES).map(([k, t]) => `<button class="tpl" data-k="${k}"><em class="tic">${TPL_IC[k] || '\u{1F5BC}\uFE0F'}</em><b>${esc(t.label)}</b><span>${esc(t.desc)}</span></button>`).join('');
   $$('#tplGrid .tpl').forEach(b => b.onclick = () => openEditor(b.dataset.k));
+  $('#sideTpl').innerHTML = Object.entries(TEMPLATES).map(([k, t]) => `<button class="nav-i" data-nav="tpl:${k}"><span class="ic">${TPL_IC[k] || '\u{1F5BC}\uFE0F'}</span><span>${esc(t.label.replace(/^Ucapan /, ''))}</span></button>`).join('');
+  $$('#sideTpl .nav-i').forEach(b => b.onclick = () => { navStack = [{ v: 'home', title: 'Konten Medsos' }]; openEditor(b.dataset.nav.slice(4)); });
 }
-$('#goRiwayat').onclick = () => { show('riwayat', 'Riwayat'); loadRiwayat(); };
-$('#goAdmin').onclick = () => { show('admin', 'Kelola'); loadAdmin(); };
+$('#goRiwayat').onclick = () => { navStack = [{ v: 'home', title: 'Konten Medsos' }]; show('riwayat', 'Riwayat'); loadRiwayat(); };
+$('#goAdmin').onclick = () => { navStack = [{ v: 'home', title: 'Konten Medsos' }]; show('admin', 'Kelola'); loadAdmin(); };
 
 /* ---------- Bingkai ---------- */
 const FR = {};

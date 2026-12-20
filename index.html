@@ -14,19 +14,31 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header id="topbar" hidden>
-  <button id="btnBack" class="icon-btn" aria-label="Kembali" hidden>&#8592;</button>
-  <div class="brand"><img src="icons/icon-192.png" alt="" width="32" height="32"><span id="topTitle">Konten Medsos</span></div>
-  <div class="top-right">
-    <button id="btnInstall" class="chip" hidden>Pasang</button>
-    <button id="btnMenu" class="chip" aria-haspopup="true">Akun</button>
+<div id="shell">
+<aside id="side" aria-label="Menu utama">
+  <div class="side-brand"><img src="icons/icon-192.png" alt="" width="44" height="44"><div><b>Konten Medsos</b><small>DPD PERSAGI Sulsel</small></div></div>
+  <nav class="side-nav">
+    <button class="nav-i" data-nav="home"><span class="ic">&#127968;</span><span>Beranda</span></button>
+    <div class="nav-h">Buat konten</div>
+    <div id="sideTpl"></div>
+    <div class="nav-h">Lainnya</div>
+    <button class="nav-i" id="goRiwayat" data-nav="riwayat"><span class="ic">&#128337;</span><span>Riwayat</span></button>
+    <button class="nav-i" id="goAdmin" data-nav="admin" hidden><span class="ic">&#9881;&#65039;</span><span>Kelola (admin)</span></button>
+  </nav>
+  <div class="side-foot">
+    <div class="side-user"><span class="av" id="menuAv">?</span><div><b id="menuName">Pengguna</b><small id="menuRole"></small></div></div>
+    <button class="foot-b" id="btnInstall" hidden>&#128241; Pasang aplikasi</button>
+    <button class="foot-b" id="menuPass">&#128273; Ganti sandi</button>
+    <button class="foot-b out" id="menuOut">&#128682; Keluar</button>
   </div>
+</aside>
+<div id="scrim"></div>
+<div id="content">
+<header id="topbar" hidden>
+  <button id="btnSide" class="icon-btn" aria-label="Buka menu">&#9776;</button>
+  <button id="btnBack" class="icon-btn" aria-label="Kembali" hidden>&#8592;</button>
+  <div class="brand"><span id="topTitle">Konten Medsos</span></div>
 </header>
-<div id="menu" class="menu" hidden>
-  <div id="menuUser" class="menu-user"></div>
-  <button id="menuPass">Ganti sandi</button>
-  <button id="menuOut">Keluar</button>
-</div>
 
 <main>
   <!-- LOGIN -->
@@ -47,12 +59,9 @@
 
   <!-- HOME -->
   <section id="view-home" class="view" hidden>
-    <h2>Buat konten</h2>
+    <div class="hero"><div><small>DPD PERSAGI Sulawesi Selatan</small><h2 id="homeHi">Selamat datang</h2><p>Pilih jenis konten yang ingin dibuat. Hasilnya otomatis siap untuk Instagram, TikTok, dan Facebook.</p></div></div>
+    <div class="sec-t">Buat konten</div>
     <div id="tplGrid" class="grid"></div>
-    <div class="row-btns">
-      <button class="btn" id="goRiwayat">Riwayat</button>
-      <button class="btn" id="goAdmin" hidden>Kelola (admin)</button>
-    </div>
   </section>
 
   <!-- EDITOR -->
@@ -137,6 +146,8 @@
     </div>
   </section>
 </main>
+</div>
+</div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script src="config.js"></script>
 <script src="app.js"></script>
